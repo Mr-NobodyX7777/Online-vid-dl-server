@@ -1,7 +1,7 @@
 # Download Server: Integration Guide
 
 This guide explains how to connect a program to the download server. It covers setup, authentication, every endpoint, the job lifecycle, file retrieval, errors, and examples in Python and JavaScript.
-
+AKA this file is to make the proccess of integrating the server with whatever you are making easier :) Mr.NobodyX7777
 The server downloads media from supported websites (YouTube and many others, via yt-dlp), converts audio with FFmpeg, and keeps a history of jobs and files. Your program sends it requests over HTTP and receives JSON and files back.
 
 ---
