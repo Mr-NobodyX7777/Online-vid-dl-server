@@ -13,4 +13,4 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
-along with OVDS in the [GPL-3.0](./GPL-3.0.txt) . If not, see <https://www.gnu.org/licenses/>.
+along with OVDS in the [GPL-3.0](./GPL-3.0) . If not, see <https://www.gnu.org/licenses/>.
