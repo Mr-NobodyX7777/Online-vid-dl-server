@@ -1,4 +1,5 @@
-# OVDS - (Online Video Download Server)
+# OVDS 
+(Online Video Download Server)
 
 A personal HTTP service that downloads media from supported websites using yt-dlp, converts audio with FFmpeg, and keeps a history of jobs and files. Any program on your network can use it, including the companion mobile app.
 
