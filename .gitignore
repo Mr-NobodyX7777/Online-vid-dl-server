@@ -1,0 +1,14 @@
+# Secrets: the API key lives here. Never commit it.
+.env
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local data: downloads and history stay on the PC
+downloads/
+data/
+*.sqlite3
