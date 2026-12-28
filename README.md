@@ -1,96 +1,114 @@
-# YouTube DL Mobile
+# Download Server
 
-A personal media downloader made of two parts:
+A personal HTTP service that downloads media from supported websites using yt-dlp, converts audio with FFmpeg, and keeps a history of jobs and files. Any program on your network can use it, including the companion mobile app.
 
-- **Engine** (`backend/`): a FastAPI service around yt-dlp and FFmpeg, with a SQLite job history
-  and a bounded download queue. Runs on your computer or a home server.
-- **App** (`mobile/`): a Flutter client for Android and iOS. It queues downloads, shows progress,
-  receives links shared from other apps, and saves or shares finished files.
-
-The engine stays on a machine with a real Python and FFmpeg. The phone is the controller.
-
-## Status
-
-- Backend: tested (16 tests, including real downloads, audio conversion, cancellation and restart
-  recovery). Run `python -m pytest` from `backend/`.
-- Mobile: code complete for the features listed below, **not yet compiled or run on a device**.
-  Run `flutter analyze` and `flutter test` first; see "Build and test" below.
+The server runs on a computer you control. It is not a public service.
 
 ## Features
 
-- Connect to the engine by LAN address and API key, tested before saving. The key lives in the
-  Keychain or Keystore.
-- Inspect a link, pick media type and quality (only qualities the source offers), and queue it.
-- Share a link from another app into the app; it's queued with your default settings.
-- Queue screen with live progress, speed and ETA; cancel, retry and remove.
-- Library of finished downloads; "Save or share" fetches the file and opens the system share
-  sheet (Save to Files on iOS, Drive or Files on Android).
-- Works with the app in the foreground on iOS; downloads continue on the server regardless.
+- Queue downloads from more than 1,000 sites supported by yt-dlp
+- Video (best or a chosen maximum height) and audio (MP3, M4A, WAV, FLAC)
+- Live progress, speed, and ETA for each job
+- Cancel active jobs, delete finished ones, and stream finished files with seeking support
+- Job history stored in SQLite, so it survives restarts
+- Bounded queue (two concurrent downloads by default)
+- One-click launcher for Windows that shows the address and API key
 
-## Run the engine
+## Requirements
 
-Python 3.11+ and FFmpeg (optional; needed for audio and for merging best-quality video).
+- Python 3.11 or newer
+- FFmpeg, for audio downloads and for merging best-quality video
+- Deno, recommended, for YouTube formats that need JavaScript challenges
+- Windows is the tested platform for the launcher; the API itself runs anywhere Python does
+
+## Quick start (Windows)
+
+1. Put the `backend` folder somewhere permanent.
+2. Double-click `backend\start_server.bat`.
+
+The first run creates a Python environment, installs the dependencies, creates `backend\.env` with a random API key, and starts the server. The window shows:
+
+- the **server address** to use in clients, for example `192.168.1.20:8765`
+- the **API key**, which is also copied to the clipboard
+- whether FFmpeg and Deno were found
+
+Keep the window open while you use the server. Press Ctrl+C to stop it.
+
+## Manual start
 
 ```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+.venv\Scripts\activate          # Windows; use source .venv/bin/activate on macOS/Linux
 pip install -r requirements.txt
 python -m app
 ```
 
-On first run it creates `backend/.env` with a random API key. Read the key from that file and
-enter it in the app's Settings.
+Interactive API documentation is available at `http://127.0.0.1:8765/docs` while the server runs.
 
-- API docs: `http://127.0.0.1:8765/docs`
-- To reach it from your phone, set `API_HOST=0.0.0.0` in `.env`, allow the port through your
-  firewall, and use `http://<computer LAN IP>:8765` in the app.
+## Configuration
 
-Configuration (`backend/.env`):
+Settings are read from `backend/.env`:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `API_HOST` | `127.0.0.1` | Bind address |
+| `API_HOST` | `127.0.0.1` | Address to listen on. Use `0.0.0.0` to accept connections from other devices |
 | `API_PORT` | `8765` | Port |
-| `API_KEY` | generated | Bearer key, at least 24 characters |
-| `DOWNLOAD_DIR` | `backend/downloads` | Where finished files live |
-| `DB_PATH` | `backend/data/history.sqlite3` | Job history |
-| `MAX_CONCURRENT_DOWNLOADS` | `2` | Jobs running at once |
-| `CORS_ORIGINS` | empty | Comma-separated browser origins, if you add a web client |
+| `API_KEY` | generated on first run | Bearer key. Must be at least 24 characters |
+| `DOWNLOAD_DIR` | `backend/downloads` | Where finished files are stored |
+| `DB_PATH` | `backend/data/history.sqlite3` | Job history database |
+| `MAX_CONCURRENT_DOWNLOADS` | `2` | Jobs that run at once |
+| `CORS_ORIGINS` | empty | Comma-separated browser origins allowed to call the API |
 
-## Build the app
+`.env.example` shows the format. Copy it to `.env` and set a real key if you configure the server by hand. Never commit `.env`.
 
-Requires the Flutter SDK 3.33 or newer (the code uses `initialValue` on dropdowns and
-`Color.withValues`).
+## Using the API
+
+- **Integration guide:** [`docs/SERVER_INTEGRATION_GUIDE.md`](docs/SERVER_INTEGRATION_GUIDE.md) covers authentication, every endpoint, the job lifecycle, errors, and examples in Python, JavaScript, and curl.
+- **Endpoint reference:** [`docs/API_SPEC.md`](docs/API_SPEC.md) lists the routes and request formats.
+- **Live reference:** `/docs` on a running server.
+
+Every endpoint except `/api/v1/health` requires the header `Authorization: Bearer <API_KEY>`.
+
+## Tests
 
 ```bash
-cd mobile
-flutter create . --platforms=android,ios     # generates platform folders
-flutter pub get
-flutter analyze
-flutter test
+cd backend
+pip install pytest httpx
+python -m pytest
 ```
 
-Then follow **docs/PLATFORM_SETUP.md** for the manifest, Info.plist and iOS share-extension steps.
-Those cannot be generated from Dart and are required for LAN access and sharing to work.
+The tests run real downloads against a local HTTP server, so they don't need internet access. The audio test runs only when FFmpeg is installed.
 
-```bash
-flutter run                          # on a connected device
-flutter build apk --debug            # installable Android build
-flutter build appbundle --release    # Play Store bundle (needs a signing key)
-flutter build ipa                    # iOS (macOS + Xcode + Apple Developer account)
+## Project layout
+
+```
+backend/
+  app/            server code (FastAPI, yt-dlp engine, SQLite history)
+  tests/          API and engine tests
+  start_server.bat  one-click launcher (Windows)
+  start_server.py   launcher logic
+  requirements.txt
+docs/
+  SERVER_INTEGRATION_GUIDE.md   how to connect a program to the server
+  API_SPEC.md                   endpoint reference
+  PLATFORM_SETUP.md             notes for client apps
 ```
 
 ## Not included yet
 
-- Android notifications and a foreground service for long transfers while the app is closed.
-- Pause and resume (the engine returns `501` until it can be done safely).
-- Playback inside the app; finished files open in the system share sheet.
-- Store listings. App Store and Google Play policies restrict YouTube downloaders, and YouTube's
-  terms forbid downloading outside its own features. This is most realistic as a personal or
-  sideloaded app. Only download content you own or are licensed to save.
+- **Pause and resume.** The endpoints return `501` until they can be done safely.
+- **Per-client keys.** There is one shared key and one shared history. Anyone with the key can list, download, and delete everything.
+- **Notifications** when downloads finish while a client app is closed.
+- **Automatic cleanup.** Files and history are kept until you delete them.
+- **Remote access.** The server is designed for a home network. For access from outside, use a VPN such as Tailscale or WireGuard rather than port forwarding.
+
+Sites change frequently. If a site stops working, update yt-dlp (`pip install -U yt-dlp`) before reporting a bug. Some sites, such as those with bot protection or DRM, cannot be downloaded by this server.
 
 ## Legal
 
-Use this for content you own, have permission to save, or are otherwise legally entitled to
-download. It does not bypass DRM, paywalls or access controls.
+Use this server only for content you own, have permission to save, or are otherwise legally entitled to download. It does not bypass DRM, paywalls, or access controls. Check each site's terms of service before downloading from it.
+
+## License
+
+Personal project. Add a license file before publishing if you want others to reuse the code.
