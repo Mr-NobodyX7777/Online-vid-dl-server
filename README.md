@@ -2,6 +2,11 @@
 
 A personal HTTP service that downloads media from supported websites using yt-dlp, converts audio with FFmpeg, and keeps a history of jobs and files. Any program on your network can use it, including the companion mobile app.
 
+# How the server fits together:
+
+<img width="750" alt="image" src="https://github.com/user-attachments/assets/d5c17137-3077-4601-9e19-1e936e9f0a00" />
+
+
 The server runs on a computer you control. It is not a public service.
 
 ## Features
